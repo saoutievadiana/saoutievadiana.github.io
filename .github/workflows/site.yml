@@ -2,46 +2,48 @@
 # titel en intro van het artikel tonen) en zet die in de map "artikel".
 # GitHub Pages publiceert de site daarna zelf vanuit de branch main.
 name: Site publiceren
- 
+
 on:
   push:
     branches: [main]
     paths: ["data/**"]
   workflow_dispatch:
- 
+
 permissions:
   contents: write
   pages: write
- 
+
 concurrency:
   group: deelpaginas
   cancel-in-progress: false
- 
+
 jobs:
   publiceren:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
- 
+
       - name: Deelpagina's maken
         run: |
           python3 - <<'PY'
           import json, html, os, re, unicodedata
           domein = "https://" + open("CNAME").read().strip()
           artikels = json.load(open("data/artikels.json"))
- 
+          if os.path.exists("data/artikels-opgemaakt.json"):
+              artikels += json.load(open("data/artikels-opgemaakt.json"))
+
           def slug(s):
               s = unicodedata.normalize("NFD", str(s).lower())
               s = re.sub(r"[̀-ͯ]", "", s)
               s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
               return s[:60]
- 
+
           def absoluut(pad):
               if not pad: return domein + "/media/profiel.jpg"
               return pad if pad.startswith("http") else domein + pad
- 
+
           def pagina(titel, intro, foto, url, taal, doel):
-              e = lambda s: html.escape(" ".join(str(s or "").split()), quote=True)
+              e = lambda s: html.escape(" ".join(str(s or "").replace("*", "").split()), quote=True)
               zet_taal = f"try{{localStorage.setItem('lang','{taal}')}}catch(e){{}}"
               return f"""<!doctype html>
           <html lang="{taal}"><head>
@@ -62,7 +64,7 @@ jobs:
           <p><a href="{doel}">{e(titel)}</a></p>
           </body></html>
           """
- 
+
           for a in artikels:
               if not a.get("titel") or a.get("type", "Op mijn site") != "Op mijn site":
                   continue
@@ -78,8 +80,8 @@ jobs:
                   pagina(a.get("titel_en") or a["titel"], a.get("intro_en") or a.get("intro"), foto, url_en, "en", doel))
               print("Deelpagina:", url_nl)
           PY
- 
- 
+
+
       - name: Opslaan en publiceren
         env:
           GH_TOKEN: ${{ github.token }}
@@ -94,4 +96,3 @@ jobs:
             git push
             gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
           fi
- 
