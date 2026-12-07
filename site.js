@@ -25,7 +25,8 @@ const soort = a => ({"Op mijn site":"site","Link naar medium":"link","PDF":"pdf"
 async function load() {
   const [s, a, bk] = await Promise.all([
     fetch("data/site.json", {cache:"no-cache"}).then(r => r.json()).catch(() => ({})),
-    fetch("data/artikels.json", {cache:"no-cache"}).then(r => r.json()).catch(() => []),
+    Promise.all(["data/artikels.json", "data/artikels-opgemaakt.json"].map(u =>
+      fetch(u, {cache:"no-cache"}).then(r => r.ok ? r.json() : []).catch(() => []))).then(l => l.flat()),
     fetch("data/binnenkort.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : []).catch(() => [])
   ]);
   SITE = s || {};
@@ -41,6 +42,9 @@ async function load() {
 }
 
 /* Vertaalde velden: in het Engels toont de site de _en-versie als die bestaat */
+/* Titels mogen **vet** en *cursief* bevatten */
+const platteTitel = s => String(s || "").replace(/\*+/g, "");
+const opmaakTitel = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>");
 const tr = (a, k) => (lang === "en" && a[k + "_en"]) ? a[k + "_en"] : a[k];
 const heeftEn = a => !!(a.titel_en || a.tekst_en);
 
@@ -67,20 +71,20 @@ function home() {
   const draw = () => {
     const q = document.getElementById("zoek").value.toLowerCase();
     const m = document.getElementById("medium")?.value || "";
-    const list = ARTIKELS.filter(a => (a.titel + " " + (a.titel_en || "")).toLowerCase().includes(q) && (!m || a.medium === m))
+    const list = ARTIKELS.filter(a => platteTitel(a.titel + " " + (a.titel_en || "")).toLowerCase().includes(q) && (!m || a.medium === m))
                          .sort((a, b) => ((b.soort === "binnenkort") - (a.soort === "binnenkort")) || String(b.datum).localeCompare(String(a.datum)));
     document.getElementById("grid").innerHTML = list.length ? list.map(a => {
       /* Binnenkort: zelfde kaartje, maar niet aanklikbaar */
-      if (a.soort === "binnenkort") return `<div class="card card--binnenkort" aria-label="${esc(t().type.binnenkort)}: ${esc(tr(a, "titel"))}">
+      if (a.soort === "binnenkort") return `<div class="card card--binnenkort" aria-label="${esc(t().type.binnenkort)}: ${esc(platteTitel(tr(a, "titel")))}">
         <div class="thumb" style="background:var(--line)">${thumb(a, `<span>${t().type.binnenkort}</span>`)}</div>
         <div class="meta">${[esc(a.medium), t().binnenkortMeta].filter(Boolean).join(" · ")}</div>
-        <h3>${esc(tr(a, "titel"))}</h3>${tr(a, "intro") ? `<p>${esc(tr(a, "intro"))}</p>` : ""}</div>`;
+        <h3>${opmaakTitel(tr(a, "titel"))}</h3>${tr(a, "intro") ? `<p>${esc(tr(a, "intro"))}</p>` : ""}</div>`;
       const href = a.soort === "link" ? a.link : a.soort === "pdf" ? a.pdf : "#artikel-" + a.id;
       const ext = a.soort === "site" ? "" : ' target="_blank" rel="noopener"';
       return `<a class="card" href="${esc(href)}"${ext}>
         <div class="thumb" style="background:var(--line)">${thumb(a, `<span>${t().type[a.soort]}</span>`)}</div>
         <div class="meta">${[esc(a.medium), fmt(a.datum)].filter(Boolean).join(" · ")}</div>
-        <h3>${esc(tr(a, "titel"))}</h3>${tr(a, "intro") ? `<p>${esc(tr(a, "intro"))}</p>` : ""}</a>`;
+        <h3>${opmaakTitel(tr(a, "titel"))}</h3>${tr(a, "intro") && !a.geen_intro_op_kaartje ? `<p>${esc(tr(a, "intro"))}</p>` : ""}</a>`;
     }).join("") : `<p class="empty">${t().geen}</p>`;
   };
   document.getElementById("zoek").oninput = draw;
@@ -100,7 +104,8 @@ function contact() {
 }
 
 /* Opgemaakte tekst uit de tekstverwerker: alleen veilige opmaak behouden */
-const TOEGELATEN = new Set(["P","H2","H3","H4","STRONG","B","EM","I","U","S","A","UL","OL","LI","BLOCKQUOTE","BR","HR","IMG","FIGURE","FIGCAPTION","SUP","SUB"]);
+const TOEGELATEN = new Set(["P","H2","H3","H4","STRONG","B","EM","I","U","S","A","UL","OL","LI","BLOCKQUOTE","BR","HR","IMG","FIGURE","FIGCAPTION","SUP","SUB","SPAN"]);
+const KLASSEN = new Set(["vraag","streamer","hoofdstuk","slotnoot","breed"]);
 function schoon(html) {
   const doc = new DOMParser().parseFromString("<div>" + html + "</div>", "text/html");
   const wrap = doc.body.firstChild;
@@ -112,8 +117,9 @@ function schoon(html) {
       walk(n);
       if (n.tagName === "H1") { const h = doc.createElement("h2"); h.append(...n.childNodes); n.replaceWith(h); return; }
       if (!TOEGELATEN.has(n.tagName)) { n.replaceWith(...n.childNodes); return; }
-      const href = n.getAttribute("href"), src = n.getAttribute("src"), alt = n.getAttribute("alt"), id = n.getAttribute("id");
+      const href = n.getAttribute("href"), src = n.getAttribute("src"), alt = n.getAttribute("alt"), id = n.getAttribute("id"), klasse = n.getAttribute("class");
       [...n.attributes].forEach(at => n.removeAttribute(at.name));
+      if (klasse && KLASSEN.has(klasse)) n.setAttribute("class", klasse);
       if (id && /^fn(ref)?\d+$/.test(id)) n.setAttribute("id", id);
       if (n.tagName === "A" && href && /^(https?:|mailto:|\/|#)/i.test(href)) { n.setAttribute("href", href); if (/^https?:/i.test(href)) { n.setAttribute("target", "_blank"); n.setAttribute("rel", "noopener"); } }
       if (n.tagName === "IMG") { if (src && /^(https?:|\/)/i.test(src)) { n.setAttribute("src", src); n.setAttribute("alt", alt || ""); n.setAttribute("loading", "lazy"); } else n.remove(); }
@@ -135,21 +141,41 @@ function artikel(id) {
       ${heeftEn(a) ? `<div class="art-lang" role="group" aria-label="${lang === "en" ? "Article language" : "Taal van het artikel"}"><button data-lang="nl" aria-pressed="${lang === "nl"}">Nederlands</button><button data-lang="en" aria-pressed="${lang === "en"}">English</button></div>` : ""}</div>
     <header class="lees-kop">
       <div class="meta">${[esc(a.medium), fmt(a.datum)].filter(Boolean).join(" · ")}</div>
-      <h2>${esc(tr(a, "titel"))}</h2>
+      <h2>${opmaakTitel(tr(a, "titel"))}</h2>
       ${tr(a, "intro") ? `<p class="lead">${esc(tr(a, "intro"))}</p>` : ""}
     </header>
-    ${a.foto ? `<figure class="hero-img"><img src="${esc(a.foto)}" alt=""></figure>` : ""}
-    <div class="article-body" lang="${lang === "en" && a.tekst_en ? "en" : "nl"}">${tekstNaarHtml(tr(a, "tekst"))}</div>
+    ${a.foto ? `<figure class="hero-img"><img src="${esc(a.foto)}" alt="">${a.foto_bijschrift || a.foto_credit ? `<figcaption>${a.foto_bijschrift ? esc(a.foto_bijschrift) : ""}${a.foto_credit ? `<span class="credit">${esc(a.foto_credit)}</span>` : ""}</figcaption>` : ""}</figure>` : ""}
+    <div class="article-body" lang="${lang === "en" && a.tekst_en ? "en" : (a.taal || "nl")}">${tekstNaarHtml(tr(a, "tekst"))}</div>
     <footer class="lees-voet"><button class="back" id="back2">${t().terug}</button><button class="deel" id="deel">${t().deel}</button></footer>
   </article>`;
   document.getElementById("back").onclick = document.getElementById("back2").onclick = () => { history.pushState(null, "", "/"); route(); };
-  document.title = tr(a, "titel") + " · Diana Saoutieva";
+  document.title = platteTitel(tr(a, "titel")) + " · Diana Saoutieva";
   main.querySelectorAll(".art-lang button").forEach(b => b.onclick = () => setLang(b.dataset.lang));
   /* deellink: aparte pagina per artikel, zodat WhatsApp en LinkedIn foto en titel tonen */
   const deelUrl = `${location.origin}/artikel/${a.id}/${lang === "en" ? "en/" : ""}`;
   const deel = document.getElementById("deel");
   deel.onclick = () => navigator.clipboard.writeText(deelUrl).then(() => { deel.textContent = t().gedeeld; setTimeout(() => deel.textContent = t().deel, 2000); })
     .catch(() => { deel.textContent = deelUrl; });
+  /* inhoudstafel: bij twee of meer hoofdstukken, net voor het eerste hoofdstuk */
+  const body = main.querySelector(".article-body");
+  const koppen = [...body.querySelectorAll("h2")].filter(h => h.querySelector(".hoofdstuk"));
+  if (koppen.length > 1) {
+    const en = body.lang === "en";
+    const nav = document.createElement("nav");
+    nav.className = "inhoud";
+    nav.setAttribute("aria-label", en ? "Contents" : "Inhoud");
+    nav.innerHTML = `<p class="inhoud-kop">${en ? "Contents" : "Inhoud"}</p><ol>${koppen.map((h, i) => {
+      h.id = "hoofdstuk-" + (i + 1);
+      const label = h.querySelector(".hoofdstuk").textContent;
+      const naam = [...h.childNodes].filter(n => !(n.classList && n.classList.contains("hoofdstuk"))).map(n => n.textContent).join("").trim();
+      return `<li><a href="#hoofdstuk-${i + 1}">${esc(label)} ${esc(naam)}</a></li>`;
+    }).join("")}</ol>`;
+    koppen[0].before(nav);
+    nav.querySelectorAll("a").forEach(l => l.onclick = e => {
+      e.preventDefault();
+      document.getElementById(l.getAttribute("href").slice(1)).scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+    });
+  }
   /* voetnoten: naar de noot springen zonder de pagina te verlaten */
   main.querySelectorAll('.article-body a[href^="#fn"]').forEach(l => l.onclick = e => {
     e.preventDefault();

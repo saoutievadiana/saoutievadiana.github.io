@@ -108,9 +108,10 @@ main{padding-block:48px;padding-left:max(16px,4vw);padding-right:max(16px,4vw,en
 .card .thumb img,.hero-img img{width:100%;height:100%;object-fit:cover;display:block}
 .hero-img{aspect-ratio:16/9;margin-bottom:28px;border-radius:2px;overflow:hidden;background:var(--line)}
 /* leespagina */
-.lees{max-width:700px}
+.lees{max-width:960px}
+.lees .lead,.lees .article-body,.lees .lees-voet,.lees .hero-img{max-width:700px}
 .lees-kop{display:flex;flex-direction:column;gap:12px;margin-bottom:32px}
-.lees-kop h2{font-size:clamp(2rem,4vw,2.9rem);margin:0}
+.lees-kop h2{font-size:clamp(1.9rem,3.3vw,2.5rem);line-height:1.15;margin:0;max-width:960px;text-wrap:pretty}
 .lead{font-family:var(--display);font-size:1.3rem;line-height:1.5;color:var(--muted);margin:0;text-wrap:pretty}
 .hero-img{margin:0 0 36px}
 .article-body{font-family:var(--display);font-size:1.2rem;line-height:1.75;overflow-wrap:break-word}
@@ -131,7 +132,30 @@ main{padding-block:48px;padding-left:max(16px,4vw);padding-right:max(16px,4vw,en
 .art-lang button{font:inherit;font-size:.82rem;padding:6px 14px;background:none;border:0;color:var(--muted);cursor:pointer}
 .art-lang button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .lees .hero-img{aspect-ratio:auto;background:none}
-.lees .hero-img img{height:auto;max-height:360px;object-fit:cover}
+.lees .hero-img img{height:auto;width:auto;max-width:100%;max-height:400px;margin:0 auto}
+.lees .hero-img figcaption{font-family:var(--body);font-size:.85rem;font-style:italic;line-height:1.5;color:var(--muted);text-align:center;max-width:560px;margin:12px auto 0;text-wrap:pretty}
+/* interview: hoofdstukken, vragen en streamers */
+.article-body h2:has(.hoofdstuk){margin:2.4em 0 .5em}
+.article-body .hoofdstuk{font:inherit;color:inherit}
+.article-body .vraag{font-family:var(--body);font-weight:600;font-size:1.02rem;line-height:1.6;margin-top:1.9em}
+.article-body h2 + .vraag{margin-top:0}
+.article-body blockquote.streamer{border:0;padding:0;margin:2.2em auto;max-width:440px;text-align:center;font-style:italic;color:var(--fg)}
+.article-body blockquote.streamer p{font-family:var(--display);font-size:1.2rem;line-height:1.45;margin:0;text-wrap:balance}
+.article-body blockquote.streamer p::before{content:"“";color:var(--accent);font-size:1.6em;line-height:0;vertical-align:-.28em;margin-right:.08em}
+.article-body blockquote.streamer p::after{content:"”";color:var(--accent);font-size:1.6em;line-height:0;vertical-align:-.28em;margin-left:.06em}
+.card h3 em,.lees-kop h2 em{font-weight:400}
+.card h3 strong,.lees-kop h2 strong{font-weight:700}
+.lees .hero-img .credit{display:block;font-style:normal;font-size:.78rem;margin-top:4px}
+.article-body figure.breed img{max-width:100%}
+.article-body figure.breed figcaption{max-width:none}
+.article-body .inhoud{margin:2.2em 0}
+.article-body .inhoud-kop{font-family:var(--body);font-size:.85rem;font-weight:600;color:var(--muted);margin:0 0 .6em}
+.article-body .inhoud ol{list-style:none;padding:0;margin:0;display:grid;gap:.35em}
+.article-body .inhoud li{margin:0}
+.article-body .inhoud a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;font-size:1.08rem;line-height:1.4}
+.article-body .inhoud a:hover{color:var(--accent);text-decoration-color:var(--accent)}
+.article-body h2[id]{scroll-margin-top:24px}
+.article-body .slotnoot{font-size:.95rem;color:var(--muted);margin-top:2.5em}
 .article-body figure{margin:2em 0}
 .article-body sup{font-family:var(--body);font-size:.7em;line-height:0}
 .article-body sup a{text-decoration:none;color:var(--accent);padding:0 1px}
