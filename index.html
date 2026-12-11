@@ -169,6 +169,12 @@ main{padding-block:48px;padding-left:max(16px,4vw);padding-right:max(16px,4vw,en
 .article-body .inhoud a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;font-size:1.08rem;line-height:1.4}
 .article-body .inhoud a:hover{color:var(--accent);text-decoration-color:var(--accent)}
 .article-body h2[id]{scroll-margin-top:24px}
+/* kleine noot, bv. onder een hoofdstuktitel: <p><small>…</small></p> */
+.article-body p > small:only-child{display:block}
+.article-body small{font-family:var(--body);font-size:.85rem;font-style:italic;line-height:1.5;color:var(--muted)}
+.article-body p:has(> small:only-child){line-height:1.5}
+.article-body h2 + p:has(> small:only-child){margin:-.15em 0 1.1em}
+.article-body p:has(> small:only-child) + .vraag{margin-top:0}
 .article-body .slotnoot{font-size:.95rem;color:var(--muted);margin-top:2.5em}
 .article-body figure{margin:2em 0}
 .article-body sup{font-family:var(--body);font-size:.7em;line-height:0}

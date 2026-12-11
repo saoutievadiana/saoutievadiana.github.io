@@ -104,7 +104,7 @@ function contact() {
 }
 
 /* Opgemaakte tekst uit de tekstverwerker: alleen veilige opmaak behouden */
-const TOEGELATEN = new Set(["P","H2","H3","H4","STRONG","B","EM","I","U","S","A","UL","OL","LI","BLOCKQUOTE","BR","HR","IMG","FIGURE","FIGCAPTION","SUP","SUB","SPAN"]);
+const TOEGELATEN = new Set(["P","H2","H3","H4","STRONG","B","EM","I","U","S","A","UL","OL","LI","BLOCKQUOTE","BR","HR","IMG","FIGURE","FIGCAPTION","SUP","SUB","SPAN","SMALL"]);
 const KLASSEN = new Set(["vraag","streamer","hoofdstuk","slotnoot","breed"]);
 function schoon(html) {
   const doc = new DOMParser().parseFromString("<div>" + html + "</div>", "text/html");
