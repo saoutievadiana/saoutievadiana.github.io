@@ -6,11 +6,11 @@ const T = {
   nl: {navHome:"Artikelen", zoek:"Zoek op titel...", alle:"Alle media", geen:"Geen artikelen gevonden.",
        leeg:"Binnenkort verschijnen hier mijn artikelen.", terug:"← Alle artikelen",
        contact:"Contact", contactSub:"Voor opdrachten, tips of samenwerkingen.", kopieer:"Kopieer", gekopieerd:"Gekopieerd",
-       type:{site:"Lees hier", link:"Externe link", pdf:"PDF", binnenkort:"Binnenkort"}, binnenkortMeta:"Binnenkort online", openPdf:"Open de pdf", openLink:"Lees het artikel", deel:"Kopieer link", gedeeld:"Link gekopieerd", locale:"nl-BE"},
+       type:{site:"Lees hier", link:"Externe link", pdf:"PDF", binnenkort:"Binnenkort"}, binnenkortMeta:"Binnenkort online", openPdf:"Open de pdf", openLink:"Lees het artikel", verberg:"Zijbalk verbergen", toon:"Zijbalk tonen", deel:"Kopieer link", gedeeld:"Link gekopieerd", locale:"nl-BE"},
   en: {navHome:"Articles", zoek:"Search by title...", alle:"All publications", geen:"No articles found.",
        leeg:"My articles will appear here soon.", terug:"← All articles",
        contact:"Contact", contactSub:"For commissions, tips or collaborations.", kopieer:"Copy", gekopieerd:"Copied",
-       type:{site:"Read here", link:"External link", pdf:"PDF", binnenkort:"Coming soon"}, binnenkortMeta:"Online soon", openPdf:"Open the PDF", openLink:"Read the article", deel:"Copy link", gedeeld:"Link copied", locale:"en-GB"}
+       type:{site:"Read here", link:"External link", pdf:"PDF", binnenkort:"Coming soon"}, binnenkortMeta:"Online soon", openPdf:"Open the PDF", openLink:"Read the article", verberg:"Hide sidebar", toon:"Show sidebar", deel:"Copy link", gedeeld:"Link copied", locale:"en-GB"}
 };
 
 let SITE = {}, ARTIKELS = [], lang = "nl";
@@ -137,7 +137,7 @@ function tekstNaarHtml(tekst) {
 function artikel(id) {
   const a = ARTIKELS.find(x => x.id === id); if (!a || a.soort === "binnenkort") return home();
   main.innerHTML = `<article class="page lees">
-    <div class="lees-top"><button class="back" id="back">${t().terug}</button>
+    <div class="lees-top"><button class="zijbalk-knop" id="zijbalk" type="button"></button><button class="back" id="back">${t().terug}</button>
       ${heeftEn(a) ? `<div class="art-lang" role="group" aria-label="${lang === "en" ? "Article language" : "Taal van het artikel"}"><button data-lang="nl" aria-pressed="${lang === "nl"}">Nederlands</button><button data-lang="en" aria-pressed="${lang === "en"}">English</button></div>` : ""}</div>
     <header class="lees-kop">
       <div class="meta">${[esc(a.medium), fmt(a.datum)].filter(Boolean).join(" · ")}</div>
@@ -198,6 +198,29 @@ function adresbalk(h) {
   if (location.pathname + location.hash !== doel) { try { history.replaceState(null, "", doel); } catch (e) {} }
 }
 
+/* Zijbalk in- en uitklappen tijdens het lezen (alleen op een groot scherm) */
+function zijbalk(inArtikel) {
+  const wrap = document.querySelector(".wrap");
+  let dicht = false;
+  try { dicht = inArtikel && localStorage.getItem("zijbalk") === "dicht"; } catch (e) {}
+  wrap.classList.toggle("ingeklapt", dicht);
+  const knop = document.getElementById("zijbalk");
+  if (!knop) return;
+  const zet = () => {
+    const d = wrap.classList.contains("ingeklapt");
+    knop.textContent = d ? "›" : "‹";
+    knop.setAttribute("aria-label", d ? t().toon : t().verberg);
+    knop.title = d ? t().toon : t().verberg;
+    knop.setAttribute("aria-expanded", String(!d));
+  };
+  knop.onclick = () => {
+    wrap.classList.toggle("ingeklapt");
+    try { localStorage.setItem("zijbalk", wrap.classList.contains("ingeklapt") ? "dicht" : "open"); } catch (e) {}
+    zet();
+  };
+  zet();
+}
+
 function route(keepScroll) {
   const h = huidig();
   document.title = "Diana Saoutieva";
@@ -206,6 +229,7 @@ function route(keepScroll) {
     on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });
   if (h === "contact") contact(); else if (h.startsWith("artikel-")) artikel(h.slice(8)); else home();
+  zijbalk(h.startsWith("artikel-") && !!document.getElementById("zijbalk"));
   adresbalk(h);
   if (keepScroll !== true) window.scrollTo(0, 0);
 }

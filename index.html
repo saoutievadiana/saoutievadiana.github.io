@@ -128,6 +128,18 @@ main{padding-block:48px;padding-left:max(16px,4vw);padding-right:max(16px,4vw,en
 .article-body hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 .lees-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
 .lees-top .back{margin:0}
+.zijbalk-knop{display:none}
+@media (min-width:821px){
+  .zijbalk-knop{display:flex;align-items:center;justify-content:center;position:fixed;top:28px;left:322px;z-index:5;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-family:var(--body);font-size:1.4rem;line-height:1;padding:0 0 3px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .zijbalk-knop:hover{border-color:var(--accent);color:var(--accent)}
+  .zijbalk-knop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .wrap.ingeklapt{grid-template-columns:minmax(0,1fr)}
+  .wrap.ingeklapt aside{display:none}
+  .wrap.ingeklapt .zijbalk-knop{left:20px}
+  .wrap.ingeklapt .lees{max-width:760px;margin-inline:auto}
+  .wrap.ingeklapt .lees .lead,.wrap.ingeklapt .lees .article-body,.wrap.ingeklapt .lees .lees-voet,.wrap.ingeklapt .lees .hero-img{max-width:none}
+}
+}
 .art-lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
 .art-lang button{font:inherit;font-size:.82rem;padding:6px 14px;background:none;border:0;color:var(--muted);cursor:pointer}
 .art-lang button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
